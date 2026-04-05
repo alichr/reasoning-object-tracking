@@ -1,0 +1,14 @@
+uploads/
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.env
+*.egg-info/
+dist/
+build/
+.cache/
+*.mp4
+*.avi
+*.mov
+*.webm

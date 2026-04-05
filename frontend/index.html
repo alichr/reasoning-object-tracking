@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reasoning Object Tracking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="noise-overlay"></div>
+    <div class="grid-bg"></div>
+
+    <div id="app">
+        <!-- Upload View -->
+        <div id="upload-view" class="view">
+            <div class="upload-container">
+                <div class="brand" style="animation-delay: 0.1s">
+                    <div class="brand-icon">
+                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                            <rect x="2" y="2" width="36" height="36" rx="4" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>
+                            <circle cx="14" cy="16" r="4" stroke="var(--accent)" stroke-width="1.5"/>
+                            <path d="M8 32l8-10 5 6 6-8 5 12" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round"/>
+                            <circle cx="30" cy="10" r="3" fill="var(--accent)" opacity="0.3"/>
+                            <circle cx="30" cy="10" r="1.5" fill="var(--accent)"/>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <h1>Reasoning Tracker</h1>
+                        <p class="brand-sub">Gemma 4 reasons <span class="accent-dot">&bull;</span> SAM 3 tracks</p>
+                    </div>
+                </div>
+
+                <form id="upload-form">
+                    <div class="drop-zone" id="drop-zone" style="animation-delay: 0.25s">
+                        <input type="file" id="video-input" accept="video/*" required>
+                        <div class="drop-zone-content">
+                            <div class="drop-icon">
+                                <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+                                    <path d="M24 6v28M14 16l10-10 10 10" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M6 32v6a4 4 0 004 4h28a4 4 0 004-4v-6" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <p class="drop-label">Drop video here or <span class="drop-browse">browse</span></p>
+                            <p class="drop-hint">MP4, AVI, MOV, WebM up to 500MB</p>
+                        </div>
+                        <div class="drop-zone-active-label">Release to upload</div>
+                    </div>
+
+                    <div id="file-preview" class="file-preview hidden" style="animation-delay: 0.3s">
+                        <div class="file-preview-info">
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                <rect x="2" y="2" width="16" height="16" rx="3" stroke="var(--accent)" stroke-width="1.5"/>
+                                <path d="M6 12l3-4 2.5 3L14 8l2 4" stroke="var(--accent)" stroke-width="1.2" stroke-linejoin="round"/>
+                            </svg>
+                            <span id="file-name">No file selected</span>
+                            <span id="file-size"></span>
+                        </div>
+                        <button type="button" id="file-remove" class="file-remove" aria-label="Remove file">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="query-group" style="animation-delay: 0.35s">
+                        <label for="query-input">What should I track?</label>
+                        <div class="query-input-wrap">
+                            <input
+                                type="text"
+                                id="query-input"
+                                placeholder="e.g., track the person about to cross the street"
+                                required
+                                autocomplete="off"
+                            >
+                            <div class="query-input-accent"></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submit-btn" style="animation-delay: 0.45s">
+                        <span class="btn-text">Begin Analysis</span>
+                        <span class="btn-loader hidden">
+                            <span class="spinner"></span>
+                            Uploading...
+                        </span>
+                        <svg class="btn-arrow" width="18" height="18" viewBox="0 0 18 18" fill="none">
+                            <path d="M3 9h12M10 4l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tracking View -->
+        <div id="tracking-view" class="view hidden">
+            <div class="tracking-header">
+                <div class="tracking-brand">
+                    <div class="status-beacon" id="status-beacon">
+                        <span class="beacon-dot"></span>
+                    </div>
+                    <span class="tracking-title" id="status-text">Initializing</span>
+                </div>
+                <div class="tracking-meta">
+                    <div class="meta-chip" id="fps-display">
+                        <span class="meta-label">FPS</span>
+                        <span class="meta-value" id="fps-value">--</span>
+                    </div>
+                    <div class="meta-chip">
+                        <span class="meta-label">Frame</span>
+                        <span class="meta-value" id="frame-counter">-- / --</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tracking-layout">
+                <div class="viewport-container">
+                    <div class="viewport-frame">
+                        <div class="viewport-corner tl"></div>
+                        <div class="viewport-corner tr"></div>
+                        <div class="viewport-corner bl"></div>
+                        <div class="viewport-corner br"></div>
+                        <canvas id="video-canvas"></canvas>
+                        <div class="viewport-scanline"></div>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progress-fill"></div>
+                        <div class="progress-glow" id="progress-glow"></div>
+                    </div>
+                </div>
+
+                <div class="intel-panel">
+                    <div class="panel-card query-card">
+                        <div class="panel-header">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                <circle cx="7" cy="7" r="5.5" stroke="var(--accent)" stroke-width="1"/>
+                                <path d="M7 4v4M7 10v.01" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/>
+                            </svg>
+                            <span>Query</span>
+                        </div>
+                        <p id="display-query" class="panel-body"></p>
+                    </div>
+
+                    <div class="panel-card targets-card">
+                        <div class="panel-header">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                <circle cx="7" cy="7" r="5.5" stroke="var(--accent)" stroke-width="1"/>
+                                <circle cx="7" cy="7" r="2.5" stroke="var(--accent)" stroke-width="1"/>
+                                <circle cx="7" cy="7" r="0.75" fill="var(--accent)"/>
+                            </svg>
+                            <span>Tracked Objects</span>
+                            <span class="target-count" id="target-count">0</span>
+                        </div>
+                        <ul id="object-list" class="panel-body object-list"></ul>
+                    </div>
+
+                    <div class="panel-card reasoning-card">
+                        <div class="panel-header">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                <path d="M2 3h10M2 7h7M2 11h9" stroke="var(--accent)" stroke-width="1" stroke-linecap="round"/>
+                            </svg>
+                            <span>Reasoning</span>
+                            <span class="reasoning-badge hidden" id="reasoning-badge">Live</span>
+                        </div>
+                        <div class="panel-body reasoning-body">
+                            <p id="reasoning-text" class="reasoning-text">Waiting for analysis...</p>
+                        </div>
+                    </div>
+
+                    <button id="reset-btn" class="reset-btn hidden">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M2 8a6 6 0 1011.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M10 2l3.5 3.5L10 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        New Analysis
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
